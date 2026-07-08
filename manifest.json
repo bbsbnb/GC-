@@ -1,13 +1,18 @@
-{
+﻿{
   "manifest_version": 3,
+  "minimum_chrome_version": "114",
   "name": "工程提示词助手",
   "version": "1.0.0",
-  "description": "工程行业提示词管理、复制与AI优化",
+  "description": "工程行业提示词管理、搜索、导入与AI优化",
   "permissions": [
     "sidePanel",
     "storage",
-    "clipboardWrite"
+    "clipboardWrite",
+    "activeTab"
   ],
+  "action": {
+    "default_title": "工程提示词助手"
+  },
   "host_permissions": [
     "https://*/*",
     "http://*/*"
@@ -24,3 +29,4 @@
     "128": "icons/icon128.png"
   }
 }
+

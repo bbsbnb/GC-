@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -8,10 +8,17 @@
 <body>
 <div id="app">
   <div class="toolbar">
-    <button class="btn-icon" id="btnAddFolder" title="新建分类">+分类</button>
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="搜索提示词..." spellcheck="false">
+      <span class="search-clear" id="searchClear">&#10005;</span>
+    </div>
+    <button class="btn-icon" id="btnAddFolder" title="新建分类">分类</button>
     <button class="btn-icon" id="btnAddPrompt" title="新建提示词">+提示词</button>
+    <button class="btn-icon" id="btnImport" title="批量导入">导入</button>
+    <button class="btn-icon" id="btnExport" title="导出备份">导出</button>
     <button class="btn-icon" id="btnSettings" title="设置">&#9881;</button>
   </div>
+
   <div id="settingsPanel" class="hidden">
     <div class="settings-header"><span>设置</span><button class="btn-close" id="btnCloseSettings">&#10005;</button></div>
     <div class="settings-body">
@@ -25,20 +32,27 @@
       <span id="settingsStatus" class="status-text"></span>
     </div>
   </div>
+
   <div class="main-layout">
     <div class="folder-panel">
       <div class="panel-title">分类</div>
       <div id="folderList" class="folder-list"></div>
     </div>
     <div class="prompt-panel">
-      <div class="panel-title" id="currentFolderTitle">所有提示词</div>
-      <div id="promptList" class="prompt-list"></div>
+      <div class="panel-title-bar">
+        <span id="currentFolderTitle">所有提示词</span>
+        <span id="promptCount" class="prompt-count"></span>
+      </div>
+      <div id="promptGrid" class="prompt-grid"></div>
+      <div id="emptyState" class="empty-state hidden"><p>暂无数据</p></div>
     </div>
   </div>
-  <div id="emptyState" class="empty-state hidden"><p>暂无数据</p></div>
+
   <div id="copyToast" class="toast hidden">已复制到剪贴板</div>
 </div>
+
 <div id="overlay" class="overlay hidden"></div>
+
 <div id="editModal" class="modal hidden">
   <div class="modal-header"><span id="modalTitle">编辑</span><button class="btn-close" id="btnCloseModal">&#10005;</button></div>
   <div class="modal-body">
@@ -46,22 +60,25 @@
     <input type="text" id="editName" spellcheck="false" placeholder="提示词名称">
     <label>分类</label>
     <select id="editFolder"></select>
+    <label>标签（逗号分隔）</label>
+    <input type="text" id="editTags" spellcheck="false" placeholder="结构, 施工, 方案">
     <label>内容</label>
-    <textarea id="editContent" rows="6" spellcheck="false" placeholder="使用 {VariableName} 作为占位符"></textarea>
+    <textarea id="editContent" rows="6" spellcheck="false" placeholder="使用 {变量名} 作为占位符"></textarea>
     <div class="modal-actions">
       <button class="btn-primary" id="btnSaveEdit">保存</button>
       <button class="btn-danger hidden" id="btnDeleteItem">删除</button>
     </div>
   </div>
 </div>
+
 <div id="aiModal" class="modal hidden">
-  <div class="modal-header"><span>AI 优化</span><button class="btn-close" id="btnCloseAi">&#10005;</button></div>
+  <div class="modal-header"><span>AI 处理</span><button class="btn-close" id="btnCloseAi">&#10005;</button></div>
   <div class="modal-body">
     <label>操作</label>
     <select id="aiAction">
-      <option value="polish">润色</option>
-      <option value="expand">扩写</option>
-      <option value="simplify">精简</option>
+      <option value="polish">润色（更清晰专业）</option>
+      <option value="expand">扩写（补充工程细节）</option>
+      <option value="simplify">精简（保留核心）</option>
       <option value="generate">根据描述生成</option>
     </select>
     <label>输入</label>
@@ -71,10 +88,12 @@
     <div class="modal-actions">
       <button class="btn-primary" id="btnAiRun">执行</button>
       <button class="btn-secondary" id="btnAiCopy">复制结果</button>
+      <button class="btn-secondary" id="btnAiApply">应用到当前</button>
     </div>
     <span id="aiStatus" class="status-text"></span>
   </div>
 </div>
+
 <div id="varModal" class="modal hidden">
   <div class="modal-header"><span>填写变量</span><button class="btn-close" id="btnCloseVar">&#10005;</button></div>
   <div class="modal-body" id="varFields">
@@ -85,6 +104,45 @@
     <button class="btn-secondary" id="btnVarCopyRaw">直接复制原文</button>
   </div>
 </div>
+
+<div id="importModal" class="modal hidden">
+  <div class="modal-header"><span>批量导入</span><button class="btn-close" id="btnCloseImport">&#10005;</button></div>
+  <div class="modal-body">
+    <label>导入方式</label>
+    <div class="import-options">
+      <label class="import-option">
+        <input type="radio" name="importType" value="file" checked>
+        <span>从文件导入</span>
+      </label>
+      <label class="import-option">
+        <input type="radio" name="importType" value="paste">
+        <span>粘贴文本</span>
+      </label>
+    </div>
+    <div id="importFileArea">
+      <label>选择文件（CSV / TXT / XLSX）</label>
+      <input type="file" id="importFileInput" accept=".csv,.txt,.xlsx,.xls">
+      <div class="import-format-hint">
+        <p><strong>文件格式要求：</strong></p>
+        <p>CSV/TXT：每行一条，标题|内容|分类|标签</p>
+        <p>Excel：列依次为 标题、内容、分类、标签</p>
+      </div>
+    </div>
+    <div id="importTextArea" class="hidden">
+      <label>粘贴数据（每行一条：标题|内容|分类|标签）</label>
+      <textarea id="importPasteInput" rows="6" spellcheck="false" placeholder="结构计算书|请根据{项目名称}进行结构计算|结构|结构,计算"></textarea>
+    </div>
+    <label>导入到分类</label>
+    <select id="importFolder"></select>
+    <div class="modal-actions">
+      <button class="btn-primary" id="btnImportRun">导入</button>
+      <span id="importStatus" class="status-text"></span>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="sidepanel.js"></script>
 </body>
 </html>
+
